@@ -48,6 +48,7 @@ dsps_add_s8_aes3:
     movi        a15, 0xF                                              // modulo 16 mask
     bany        a2, a15, .add_s8_ae32_mode                          // jump if != 0
     bany        a3, a15, .add_s8_ae32_mode                          // jump if != 0
+    bany        a4, a15, .add_s8_ae32_mode                          // output: same 16-byte requirement, see ee.vst.128.ip below
 
     // Check length (should be divided to 8)
     movi        a15, 0xf                                              // modulo 8 mask
