@@ -54,21 +54,32 @@ dsps_add_s16_aes3:
     movi        a15, 0x7                                              // modulo 8 mask
     bany        a5, a15, .add_s16_ae32_mode                          // jump if != 0
 
-    // Process main function for S3
-    
-    slli 	a6, a6, 1  	// a6 - step_in<<1
-    slli 	a7, a7, 1  	// a7 - step_in<<1
-    slli 	a10, a10, 1 // a8 - step_out<<1
-	wsr.sar	a9          // load sar register
+    // EE.VADDS.S16 saturates and does not shift. The contract above is
+    // the low 16 bits of ((int32_t)a + (int32_t)b) >> shift. Sign-extend
+    // each lane to int32, add, then arithmetic-shift. Those low 16 bits
+    // match the scalar logical shift for every sum of two int16 values
+    // when the shift is 0..16. Other shifts stay on the scalar path.
+    bltz        a9, .add_s16_ae32_mode
+    movi        a15, 16
+    blt         a15, a9, .add_s16_ae32_mode                          // shift >= 17
 
-    // Preload q1 from a3
-    //ee.vld.128.ip     q1, a3, 16
+    // Process main function for S3
+	wsr.sar	a9          // SAR is the per-lane shift for EE.VSR.32
+    ee.zero.q   q6
     srli    a5, a5, 3
-    ee.vld.128.ip     q0, a2, 16
     loopnez a5, .loop_end_add_s16_aes3_main
-        ee.vld.128.ip     q1, a3, 16
-        ee.vadds.s16.ld.incp q0, a2, q4, q0, q1
-        ee.vst.128.ip     q4, a4, 16
+        ee.vld.128.ip   q0, a2, 16
+        ee.vld.128.ip   q1, a3, 16
+        ee.vcmp.lt.s16  q2, q0, q6      // 0xFFFF in lanes where a < 0
+        ee.vcmp.lt.s16  q3, q1, q6      // 0xFFFF in lanes where b < 0
+        ee.vzip.16      q0, q2          // q0/q2 = sign-extended a, 4 + 4
+        ee.vzip.16      q1, q3          // q1/q3 = sign-extended b, 4 + 4
+        ee.vadds.s32    q0, q0, q1      // int32 sums, no int16 saturation
+        ee.vadds.s32    q2, q2, q3
+        ee.vsr.32       q0, q0          // arithmetic >> SAR
+        ee.vsr.32       q2, q2
+        ee.vunzip.16    q0, q2          // pack the low 16 bits of each sum
+        ee.vst.128.ip   q0, a4, 16
 .loop_end_add_s16_aes3_main:
 
     // Exit for Esp32s3 mode
