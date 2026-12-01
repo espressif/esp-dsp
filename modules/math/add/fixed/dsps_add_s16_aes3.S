@@ -49,6 +49,7 @@ dsps_add_s16_aes3:
     movi        a15, 0xF                                              // modulo 16 mask
     bany        a2, a15, .add_s16_ae32_mode                          // jump if != 0
     bany        a3, a15, .add_s16_ae32_mode                          // jump if != 0
+    bany        a4, a15, .add_s16_ae32_mode                          // EE.VST.128.IP aligns the address down
 
     // Check length (should be divided to 8)
     movi        a15, 0x7                                              // modulo 8 mask
