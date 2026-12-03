@@ -93,7 +93,7 @@ dspi_dotprod_off_u8_arp4:
     bgtz a4, .loop_count_y
 
     esp.srs.u.xacc       t5, a5 // shift accx register by final_shift amount (a5), save the lower 32bits to t5
-    sh  t5, 0(a2)               // store result to output buffer 
+    sb  t5, 0(a2)               // store result (single byte; sh overran the s8/u8 output)
 
     li  a0,0
     add sp,sp,16

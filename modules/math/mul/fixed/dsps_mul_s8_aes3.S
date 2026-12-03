@@ -44,10 +44,15 @@ dsps_mul_s8_aes3:
     addi    a15, a10, -1
     bnez    a15,.sub_s8_ae32_mode  // Branch if step !=0
 
+    // The vector multiply does not apply SAR.  Use the scalar path for
+    // shifted results so that the operation keeps ANSI int32_t semantics.
+    bnez    a9, .sub_s8_ae32_mode
+
     // Check addresses
     movi        a15, 0xF                                              // modulo 16 mask
     bany        a2, a15, .sub_s8_ae32_mode                          // jump if != 0
     bany        a3, a15, .sub_s8_ae32_mode                          // jump if != 0
+    bany        a4, a15, .sub_s8_ae32_mode                          // jump if != 0
 
     // Check length (should be divided to 8)
     movi        a15, 0xf                                              // modulo 8 mask
@@ -73,22 +78,20 @@ dsps_mul_s8_aes3:
 
 
 .sub_s8_ae32_mode:
+    beqz    a5, .loop_end_mul_s8_aes3
+.mul_s8_scalar_loop:
     l8ui    a11, a2, 0
+    sext    a11, a11, 7
     l8ui    a8,  a3, 0
+    sext    a8, a8, 7
     mull    a8, a11, a8
-    srl     a9, a8          // a8 = a8>>sar    
-
-    loopnez a5, .loop_end_mul_s8_aes3
-        add.n   a2, a2, a6      // input1+=step_in1;
-        add.n   a3, a3, a7      // input2+=step_in2;
-
-        l8ui   a11, a2, 0
-        l8ui   a8,  a3, 0
-        s8i	a9,  a4, 0      // store result to the putput
-        mull    a8, a11, a8
-    	srl     a9, a8          // a8 = a8>>sar    
-
-        add.n   a4, a4, a10     // output+=step_out;
+    sra     a9, a8          // a8 = a8>>sar
+    s8i     a9, a4, 0
+    add.n   a2, a2, a6      // input1+=step_in1;
+    add.n   a3, a3, a7      // input2+=step_in2;
+    add.n   a4, a4, a10     // output+=step_out;
+    addi    a5, a5, -1
+    bnez    a5, .mul_s8_scalar_loop
 .loop_end_mul_s8_aes3:
     // Exit for Esp32 mode
     movi.n	a2, 0 // return status ESP_OK

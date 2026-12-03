@@ -155,6 +155,8 @@ TEST_CASE("dsps_dotprod_s16 benchmark", "[dsps]")
         x[i] = 0x100;
         y[i] = 0x200;
     }
+    // Warm up outside critical section (needed e.g. for ESP32-S31 PIE migration)
+    dsps_dotprod_s16(x, y, &z[1], 1024, 0);
     // Disable interrupt to get exact count
 
     portENTER_CRITICAL(&testnlock);

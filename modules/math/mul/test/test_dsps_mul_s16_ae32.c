@@ -25,22 +25,25 @@ static const char *TAG = "dsps_mul";
 
 TEST_CASE("dsps_mul_s16 functionality", "[dsps]")
 {
-    int n = 64;
-    int16_t x[n];
-    int16_t y[n];
-    int32_t temp;
-    int shift = 0;
-    for (int i = 0 ; i < n ; i++) {
-        x[i] = i << 4;
-        temp = ((int32_t)x[i] * (int32_t)x[i]) >> shift;
-        y[i] = temp;
-    }
-
-    dsps_mul_s16(x, x, x, n, 1, 1, 1, shift);
-    for (int i = 0 ; i < n ; i++) {
-        ESP_LOGD(TAG, "x[%i] = %i  %i", i, x[i], y[i]);
-        if (x[i] != y[i]) {
-            TEST_ASSERT_EQUAL(x[i], y[i]);
+    const int lengths[] = {7, 8, 9, 16, 64};
+    const int shifts[] = {14, 15};
+    for (int s = 0 ; s < 2 ; s++) {
+        for (int li = 0 ; li < 5 ; li++) {
+            int n = lengths[li];
+            int shift = shifts[s];
+            int16_t x[64];
+            int16_t y[64];
+            int16_t out[64];
+            for (int i = 0 ; i < n ; i++) {
+                x[i] = i << 4;
+                y[i] = (int16_t)(((int32_t)x[i] * (int32_t)x[i]) >> shift);
+            }
+            dsps_mul_s16(x, x, out, n, 1, 1, 1, shift);
+            for (int i = 0 ; i < n ; i++) {
+                if (out[i] != y[i]) {
+                    TEST_ASSERT_EQUAL(y[i], out[i]);
+                }
+            }
         }
     }
 }

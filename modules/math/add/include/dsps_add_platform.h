@@ -1,3 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 #ifndef _dsps_add_platform_H_
 #define _dsps_add_platform_H_
 
@@ -28,5 +34,16 @@
 
 #endif // __XTENSA__
 
+#if CONFIG_IDF_TARGET_ESP32P4 || CONFIG_IDF_TARGET_ESP32S31
+#ifdef CONFIG_DSP_OPTIMIZED
+#define dsps_add_f32_arp4_enabled 1
+#define dsps_add_s16_arp4_enabled 1
+#define dsps_add_s8_arp4_enabled  1
+#else
+#define dsps_add_f32_arp4_enabled 0
+#define dsps_add_s16_arp4_enabled 0
+#define dsps_add_s8_arp4_enabled  0
+#endif
+#endif
 
 #endif // _dsps_add_platform_H_

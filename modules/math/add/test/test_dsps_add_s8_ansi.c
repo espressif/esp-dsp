@@ -36,6 +36,32 @@ TEST_CASE("dsps_add_s8_ansi functionality", "[dsps]")
     }
 }
 
+TEST_CASE("dsps_add_s8 functionality", "[dsps]")
+{
+    const int lengths[] = {1, 15, 16, 17, 32};
+    const int shifts[] = {0, 1, 3};
+    for (int s = 0 ; s < 3 ; s++) {
+        for (int li = 0 ; li < 5 ; li++) {
+            int n = lengths[li];
+            int shift = shifts[s];
+            int8_t a[32];
+            int8_t b[32];
+            int8_t out[32];
+            for (int i = 0 ; i < n ; i++) {
+                a[i] = (int8_t)((i % 11) - 5);
+                b[i] = (int8_t)((i % 9) - 4);
+            }
+            dsps_add_s8(a, b, out, n, 1, 1, 1, shift);
+            for (int i = 0 ; i < n ; i++) {
+                int8_t expected = (int8_t)(((int32_t)a[i] + (int32_t)b[i]) >> shift);
+                if (out[i] != expected) {
+                    TEST_ASSERT_EQUAL(expected, out[i]);
+                }
+            }
+        }
+    }
+}
+
 TEST_CASE("dsps_add_s8_ansi benchmark", "[dsps]")
 {
     const int n = 256;
@@ -50,4 +76,20 @@ TEST_CASE("dsps_add_s8_ansi benchmark", "[dsps]")
 
     float cycles = end_b - start_b;
     ESP_LOGI(TAG, "dsps_add_s8_ansi - %f cycles per sample \n", cycles);
+}
+
+TEST_CASE("dsps_add_s8 benchmark", "[dsps]")
+{
+    const int n = 256;
+    int8_t x[n];
+    for (int i = 0 ; i < n ; i++) {
+        x[i] = i << 4;
+    }
+
+    unsigned int start_b = dsp_get_cpu_cycle_count();
+    dsps_add_s8(x, x, x, n, 1, 1, 1, 0);
+    unsigned int end_b = dsp_get_cpu_cycle_count();
+
+    float cycles = end_b - start_b;
+    ESP_LOGI(TAG, "dsps_add_s8 - %f cycles per sample \n", cycles);
 }

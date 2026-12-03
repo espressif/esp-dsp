@@ -90,6 +90,7 @@ TEST_CASE("dspm_mult_s16_aexx benchmark", "[dspm]")
                 memset(A, 0, sizeof(A));
                 memset(B, 0, sizeof(A));
                 memset(C, 0, sizeof(A));
+                dspm_mult_s16(A_ptr, B_ptr, C_ptr, m, n, k, 0);
                 portENTER_CRITICAL(&testnlock);
 
                 start_b = dsp_get_cpu_cycle_count();

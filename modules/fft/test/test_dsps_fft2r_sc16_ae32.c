@@ -22,6 +22,8 @@
 #include "dsps_view.h"
 #include "dsps_fft2r.h"
 #include "dsp_tests.h"
+#include "dsp_err.h"
+#include <math.h>
 
 static const char *TAG = "dsps_fft2r_ae32_s16";
 
@@ -207,3 +209,103 @@ TEST_CASE("dsps_fft2r_sc16_ae32 benchmark", "[dsps]")
     dsps_fft2r_deinit_sc16();
     free(data);
 }
+
+#if (dsps_fft2r_sc16_arp4_enabled == 1)
+
+static void fill_sc16_tone(int16_t *data, int N, int bin)
+{
+    for (int i = 0; i < N; i++) {
+        data[i * 2 + 0] = (int16_t)((INT16_MAX / 2) * sinf(2 * (float)M_PI * bin * i / N));
+        data[i * 2 + 1] = (int16_t)((INT16_MAX / 4) * cosf(2 * (float)M_PI * bin * i / N));
+    }
+}
+
+static void assert_sc16_close(const int16_t *got, const int16_t *ref, int n16, const char *where)
+{
+    int worst = 0;
+    int worst_i = 0;
+    for (int i = 0; i < n16; i++) {
+        int diff = (int)got[i] - (int)ref[i];
+        if (diff < 0) {
+            diff = -diff;
+        }
+        if (diff > worst) {
+            worst = diff;
+            worst_i = i;
+        }
+    }
+    if (worst > 16) {
+        ESP_LOGE(TAG, "%s sample %d got %d ref %d diff %d", where, worst_i, got[worst_i], ref[worst_i], worst);
+        TEST_ASSERT_MESSAGE(false, where);
+    }
+}
+
+TEST_CASE("dsps_fft2r_sc16_arp4 contract and sizes", "[dsps]")
+{
+    dsps_fft2r_deinit_sc16();
+
+    int16_t dummy[16] = {0};
+    TEST_ASSERT_EQUAL(ESP_ERR_DSP_UNINITIALIZED, dsps_fft2r_sc16_arp4_(dummy, 16, dummy));
+    TEST_ASSERT_EQUAL(ESP_ERR_DSP_INVALID_LENGTH, dsps_fft2r_sc16_arp4_(dummy, 0, dummy));
+    TEST_ASSERT_EQUAL(ESP_ERR_DSP_INVALID_LENGTH, dsps_fft2r_sc16_arp4_(dummy, 6, dummy));
+    TEST_ASSERT_EQUAL(ESP_ERR_DSP_INVALID_LENGTH, dsps_fft2r_sc16_arp4_(dummy, 100, dummy));
+
+    const int max_n = 1024;
+    TEST_ESP_OK(dsps_fft2r_init_sc16(NULL, CONFIG_DSP_MAX_FFT_SIZE));
+
+    int16_t *in = (int16_t *)memalign(16, (max_n * 2 + 8) * sizeof(int16_t));
+    int16_t *ansi = (int16_t *)memalign(16, max_n * 2 * sizeof(int16_t));
+    int16_t *opt = (int16_t *)memalign(16, (max_n * 2 + 8) * sizeof(int16_t));
+    TEST_ASSERT_NOT_NULL(in);
+    TEST_ASSERT_NOT_NULL(ansi);
+    TEST_ASSERT_NOT_NULL(opt);
+
+    for (int N = 8; N <= max_n; N *= 2) {
+        fill_sc16_tone(in, N, N / 8);
+        memcpy(ansi, in, N * 2 * sizeof(int16_t));
+        memcpy(opt, in, N * 2 * sizeof(int16_t));
+        opt[N * 2 + 0] = (int16_t)0xdead;
+        opt[N * 2 + 1] = (int16_t)0xbeef;
+
+        TEST_ESP_OK(dsps_fft2r_sc16_ansi_(ansi, N, dsps_fft_w_table_sc16));
+        TEST_ESP_OK(dsps_fft2r_sc16_arp4_(opt, N, dsps_fft_w_table_sc16));
+        assert_sc16_close(opt, ansi, N * 2, "aligned fft");
+        TEST_ASSERT_EQUAL_HEX16(0xdead, (uint16_t)opt[N * 2 + 0]);
+        TEST_ASSERT_EQUAL_HEX16(0xbeef, (uint16_t)opt[N * 2 + 1]);
+    }
+
+    int16_t *unaligned = in + 1;
+    for (int N = 8; N <= max_n; N *= 2) {
+        fill_sc16_tone(opt, N, 3);
+        memcpy(ansi, opt, N * 2 * sizeof(int16_t));
+        memcpy(unaligned, opt, N * 2 * sizeof(int16_t));
+        TEST_ESP_OK(dsps_fft2r_sc16_ansi_(ansi, N, dsps_fft_w_table_sc16));
+        TEST_ESP_OK(dsps_fft2r_sc16_arp4_(unaligned, N, dsps_fft_w_table_sc16));
+        assert_sc16_close(unaligned, ansi, N * 2, "unaligned data");
+    }
+
+    dsps_fft2r_deinit_sc16();
+
+    int16_t *table = (int16_t *)malloc((max_n + 2) * sizeof(int16_t));
+    TEST_ASSERT_NOT_NULL(table);
+    table[0] = 1234;
+    table[max_n + 1] = 5678;
+    TEST_ESP_OK(dsps_fft2r_init_sc16(&table[1], max_n));
+
+    fill_sc16_tone(in, max_n, 32);
+    memcpy(ansi, in, max_n * 2 * sizeof(int16_t));
+    memcpy(opt, in, max_n * 2 * sizeof(int16_t));
+    TEST_ESP_OK(dsps_fft2r_sc16_ansi_(ansi, max_n, dsps_fft_w_table_sc16));
+    TEST_ESP_OK(dsps_fft2r_sc16_arp4_(opt, max_n, dsps_fft_w_table_sc16));
+    assert_sc16_close(opt, ansi, max_n * 2, "unaligned twiddle");
+    TEST_ASSERT_EQUAL_INT16(1234, table[0]);
+    TEST_ASSERT_EQUAL_INT16(5678, table[max_n + 1]);
+
+    dsps_fft2r_deinit_sc16();
+    free(table);
+    free(in);
+    free(ansi);
+    free(opt);
+}
+
+#endif

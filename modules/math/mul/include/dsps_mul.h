@@ -46,6 +46,7 @@ extern "C"
  */
 esp_err_t dsps_mul_f32_ansi(const float *input1, const float *input2, float *output, int len, int step1, int step2, int step_out);
 esp_err_t dsps_mul_f32_ae32(const float *input1, const float *input2, float *output, int len, int step1, int step2, int step_out);
+esp_err_t dsps_mul_f32_arp4(const float *input1, const float *input2, float *output, int len, int step1, int step2, int step_out);
 /**@}*/
 
 
@@ -73,9 +74,11 @@ esp_err_t dsps_mul_f32_ae32(const float *input1, const float *input2, float *out
 esp_err_t dsps_mul_s16_ansi(const int16_t *input1, const int16_t *input2, int16_t *output, int len, int step1, int step2, int step_out, int shift);
 esp_err_t dsps_mul_s16_ae32(const int16_t *input1, const int16_t *input2, int16_t *output, int len, int step1, int step2, int step_out, int shift);
 esp_err_t dsps_mul_s16_aes3(const int16_t *input1, const int16_t *input2, int16_t *output, int len, int step1, int step2, int step_out, int shift);
+esp_err_t dsps_mul_s16_arp4(const int16_t *input1, const int16_t *input2, int16_t *output, int len, int step1, int step2, int step_out, int shift);
 
 esp_err_t dsps_mul_s8_ansi(const int8_t *input1, const int8_t *input2, int8_t *output, int len, int step1, int step2, int step_out, int shift);
 esp_err_t dsps_mul_s8_aes3(const int8_t *input1, const int8_t *input2, int8_t *output, int len, int step1, int step2, int step_out, int shift);
+esp_err_t dsps_mul_s8_arp4(const int8_t *input1, const int8_t *input2, int8_t *output, int len, int step1, int step2, int step_out, int shift);
 
 /**@}*/
 
@@ -87,6 +90,8 @@ esp_err_t dsps_mul_s8_aes3(const int8_t *input1, const int8_t *input2, int8_t *o
 
 #if (dsps_mul_f32_ae32_enabled == 1)
 #define dsps_mul_f32 dsps_mul_f32_ae32
+#elif (dsps_mul_f32_arp4_enabled == 1)
+#define dsps_mul_f32 dsps_mul_f32_arp4
 #else
 #define dsps_mul_f32 dsps_mul_f32_ansi
 #endif
@@ -94,6 +99,13 @@ esp_err_t dsps_mul_s8_aes3(const int8_t *input1, const int8_t *input2, int8_t *o
 #if (dsps_mul_s16_aes3_enabled == 1)
 #define dsps_mul_s16 dsps_mul_s16_aes3
 #define dsps_mul_s8  dsps_mul_s8_aes3
+#elif (dsps_mul_s16_arp4_enabled == 1)
+#define dsps_mul_s16 dsps_mul_s16_arp4
+#if (dsps_mul_s8_arp4_enabled == 1)
+#define dsps_mul_s8  dsps_mul_s8_arp4
+#else
+#define dsps_mul_s8  dsps_mul_s8_ansi
+#endif
 #elif (dsps_mul_s16_ae32_enabled == 1)
 #define dsps_mul_s16 dsps_mul_s16_ae32
 #define dsps_mul_s8  dsps_mul_s8_ansi

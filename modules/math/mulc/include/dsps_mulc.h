@@ -44,9 +44,11 @@ extern "C"
  */
 esp_err_t dsps_mulc_f32_ansi(const float *input, float *output, int len, float C, int step_in, int step_out);
 esp_err_t dsps_mulc_f32_ae32(const float *input, float *output, int len, float C, int step_in, int step_out);
+esp_err_t dsps_mulc_f32_arp4(const float *input, float *output, int len, float C, int step_in, int step_out);
 
 esp_err_t dsps_mulc_s16_ae32(const int16_t *input, int16_t *output, int len, int16_t C, int step_in, int step_out);
 esp_err_t dsps_mulc_s16_ansi(const int16_t *input, int16_t *output, int len, int16_t C, int step_in, int step_out);
+esp_err_t dsps_mulc_s16_arp4(const int16_t *input, int16_t *output, int len, int16_t C, int step_in, int step_out);
 /**@}*/
 
 #ifdef __cplusplus
@@ -56,14 +58,18 @@ esp_err_t dsps_mulc_s16_ansi(const int16_t *input, int16_t *output, int len, int
 #if CONFIG_DSP_OPTIMIZED
 #if (dsps_mulc_f32_ae32_enabled == 1)
 #define dsps_mulc_f32 dsps_mulc_f32_ae32
-#else //
+#elif (dsps_mulc_f32_arp4_enabled == 1)
+#define dsps_mulc_f32 dsps_mulc_f32_arp4
+#else
 #define dsps_mulc_f32 dsps_mulc_f32_ansi
 #endif
-#if (dsps_mulc_s16_ae32_enabled == 1)
+#if (dsps_mulc_s16_arp4_enabled == 1)
+#define dsps_mulc_s16 dsps_mulc_s16_arp4
+#elif (dsps_mulc_s16_ae32_enabled == 1)
 #define dsps_mulc_s16 dsps_mulc_s16_ae32
 #else
 #define dsps_mulc_s16 dsps_mulc_s16_ansi
-#endif // dsps_mulc_s16_ae32_enabled
+#endif
 
 #else
 #define dsps_mulc_f32 dsps_mulc_f32_ansi

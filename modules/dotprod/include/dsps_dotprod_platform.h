@@ -1,3 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 #ifndef _dsps_dotprod_platform_H_
 #define _dsps_dotprod_platform_H_
 
@@ -32,9 +38,11 @@
 #ifdef CONFIG_DSP_OPTIMIZED
 #define dsps_dotprod_s16_arp4_enabled 1
 #define dsps_dotprod_f32_arp4_enabled 1
+#define dsps_dp_s8_arp4_enabled 1
 #else
 #define dsps_dotprod_s16_arp4_enabled 0
 #define dsps_dotprod_f32_arp4_enabled 0
+#define dsps_dp_s8_arp4_enabled 0
 #endif // CONFIG_DSP_OPTIMIZED
 #endif
 

@@ -51,22 +51,18 @@ dsps_mul_s16_ae32:
     // s16i	a7, a4, 4
     // s16i	a5, a4, 6
 
+    beqz    a5, .loop_end_mul_s16_ae32
+.mul_s16_scalar_loop:
     l16si   a11, a2, 0
     l16si   a8,  a3, 0
-    add     a8, a11, a8
-    srl     a9, a8          // a8 = a8>>sar    
-
-    loopnez a5, .loop_end_mul_s16_ae32
-        add.n   a2, a2, a6      // input1+=step_in1;
-        add.n   a3, a3, a7      // input2+=step_in2;
-
-        l16si   a11, a2, 0
-        l16si   a8,  a3, 0
-        s16i	a9,  a4, 0      // store result to the putput
-        mull     a8, a11, a8
-    	srl     a9, a8          // a8 = a8>>sar    
-
-        add.n   a4, a4, a10     // output+=step_out;
+    mull    a8, a11, a8
+    sra     a9, a8          // a8 = a8>>sar
+    s16i    a9, a4, 0
+    add.n   a2, a2, a6      // input1+=step_in1;
+    add.n   a3, a3, a7      // input2+=step_in2;
+    add.n   a4, a4, a10     // output+=step_out;
+    addi    a5, a5, -1
+    bnez    a5, .mul_s16_scalar_loop
 .loop_end_mul_s16_ae32:
     movi.n	a2, 0 // return status ESP_OK
     retw.n

@@ -25,21 +25,23 @@ static const char *TAG = "dsps_mulc";
 
 TEST_CASE("dsps_mulc_s16 functionality", "[dsps]")
 {
-    int n = 64;
-    int16_t x[n];
-    int16_t y[n];
-    int32_t temp;
+    const int lengths[] = {7, 8, 9, 16, 64};
     int16_t test_const = 0x2000;
-    for (int i = 0 ; i < n ; i++) {
-        x[i] = i << 4;
-        temp = (int32_t)x[i] * (int32_t)test_const;
-        y[i] = temp >> 15;
-    }
+    for (int li = 0 ; li < 5 ; li++) {
+        int n = lengths[li];
+        int16_t x[64];
+        int16_t y[64];
+        int16_t out[64];
+        for (int i = 0 ; i < n ; i++) {
+            x[i] = (int16_t)((i - n / 2) << 4);
+            y[i] = (int16_t)(((int32_t)x[i] * (int32_t)test_const) >> 15);
+        }
 
-    dsps_mulc_s16(x, x, n, test_const, 1, 1);
-    for (int i = 0 ; i < n ; i++) {
-        if (x[i] != y[i]) {
-            TEST_ASSERT_EQUAL(x[i], y[i]);
+        dsps_mulc_s16(x, out, n, test_const, 1, 1);
+        for (int i = 0 ; i < n ; i++) {
+            if (out[i] != y[i]) {
+                TEST_ASSERT_EQUAL(y[i], out[i]);
+            }
         }
     }
 }
