@@ -25,6 +25,8 @@ GPATH
 examples/**/sdkconfig
 examples/**/sdkconfig.old
 examples/**/build
+examples/**/work
+examples/**/tmp
 examples/**/dependencies.lock
 exmaples/**/managed_components
 
@@ -58,3 +60,7 @@ coverage_report/
 
 # incorrect build locations
 build/
+
+# Autosearch run state
+autosearch/work/
+examples/**/work/

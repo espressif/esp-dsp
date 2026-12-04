@@ -1,0 +1,59 @@
+# Autosearch example for ESP32-P4.
+# Paths are relative to the directory that contains this file.
+# The application is that same directory.
+
+[git]
+# Git repository root. The directory must contain .git.
+# The runner creates and commits on a local branch here and does not push.
+repo = "../.."
+
+[build]
+# ESP-IDF target passed to idf.py.
+target = "esp32p4"
+
+[board]
+# Serial port used to flash the board and read Unity output.
+# If empty, the ESPPORT environment variable is used.
+port = "/dev/cu.usbserial-10"
+
+[paths]
+# Directories the agent may change, relative to this file.
+editable = [
+    "modules/memcopy",
+]
+# Paths inside editable that the agent must not change.
+exclude = []
+# Instruction notes the agent reads, relative to this file.
+docs = "docs"
+
+[naming]
+# Suffix added to every new implementation and its tests.
+suffix = "_arp4"
+
+[[optimize]]
+# Existing function to optimize. Its implementation and tests stay unchanged.
+function = "dsps_memcopy_ansi"
+# Source file of that function, relative to this file.
+file = "modules/memcopy/void/dsps_memcopy_ansi.c"
+
+[[optimize]]
+# Additional functions to optimize can be listed here.
+function = ""
+file = ""
+
+[agent]
+# Agent adapter: cursor, claude, or opencode.
+adapter = "cursor"
+# Model name passed to the agent. Empty means the adapter default.
+model = ""
+
+[run]
+# Number of experiments. The loop stops after this many iterations.
+iterations = 5
+# Minimum gain, in percent, required to keep a step.
+# A step is kept when its score is at least best * (1 + percent/100).
+# This does not stop the loop.
+percent = 1.0
+# Local branch for experiment commits. Not pushed.
+# Empty means the branch must be passed with --branch.
+branch = ""

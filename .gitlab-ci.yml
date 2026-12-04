@@ -332,6 +332,14 @@ deploy_docs_preview:
     DOCS_DEPLOY_PATH: $DOCS_DEPLOY_PREVIEW_PATH
     DOCS_DEPLOY_URL_BASE: "${DOCS_PREVIEW_SERVER_URL}"
 
+deploy_docs_preview_manual:
+  extends:
+    - deploy_docs_preview
+  needs:
+    - build_docs
+  when: manual
+  allow_failure: true
+
 deploy_docs_production:
   extends:
     - .deploy_docs_template
@@ -350,6 +358,14 @@ deploy_docs_production:
     DOCS_DEPLOY_PATH: "$DOCS_PROD_PATH"
     DOCS_DEPLOY_URL_BASE: "${DOCS_PROD_URL_BASE}"
 
+deploy_docs_production_manual:
+  extends:
+    - deploy_docs_production
+  needs:
+    - build_docs
+  when: manual
+  allow_failure: true
+
 push_master_to_github:
   stage: deploy
   image: espressif/idf:latest
@@ -365,6 +381,13 @@ push_master_to_github:
     - git clone --depth 1 ${ESP_IDF_GIT} esp-idf
     - *add_gh_key_remote
     - esp-idf/tools/ci/push_to_github.sh
+
+push_master_to_github_manual:
+  extends:
+    - push_master_to_github
+  needs: []
+  when: manual
+  allow_failure: true
 
 include:
   - '.gitlab/ci/pre_commit.yml'
