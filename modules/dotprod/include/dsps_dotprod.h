@@ -45,6 +45,7 @@ extern "C"
  */
 esp_err_t dsps_dp_s8_ansi(const int8_t *src1, const int8_t *src2, int32_t *dest, int len);
 esp_err_t dsps_dp_s8_aes3(const int8_t *src1, const int8_t *src2, int32_t *dest, int len);
+esp_err_t dsps_dp_s8_arp4(const int8_t *src1, const int8_t *src2, int32_t *dest, int len);
 /**@}*/
 
 
@@ -127,7 +128,11 @@ esp_err_t dsps_dotprode_f32_arp4(const float *src1, const float *src2, float *de
 #define dsps_dp_s8       dsps_dp_s8_ansi
 #elif (dsps_dotprod_s16_arp4_enabled == 1)
 #define dsps_dotprod_s16 dsps_dotprod_s16_arp4
+#if (dsps_dp_s8_arp4_enabled == 1)
+#define dsps_dp_s8       dsps_dp_s8_arp4
+#else
 #define dsps_dp_s8       dsps_dp_s8_ansi
+#endif
 #else
 #define dsps_dotprod_s16 dsps_dotprod_s16_ansi
 #define dsps_dp_s8       dsps_dp_s8_ansi

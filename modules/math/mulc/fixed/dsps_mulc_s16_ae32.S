@@ -14,6 +14,7 @@
 
 #include "dsps_mulc_platform.h"
 #if (dsps_mulc_s16_ae32_enabled == 1)
+#include "dsp_err_codes.h"
 
     .text
     .align  4
@@ -38,10 +39,17 @@ dsps_mulc_s16_ae32:
 
     entry	a1, 16
 
+    beqz    a2, .Lmulc_err
+    beqz    a3, .Lmulc_err
+    beqz    a4, .Lmulc_done
+
     movi.n	a8, 15      // output shift
     ssr     a8
 
+    movi    a11, 1
+    and     a11, a4, a11  // remember whether one element remains
     srli    a4, a4, 1   // a4 = a4>>1
+    beqz    a4, .Lmulc_tail
     slli 	a6, a6, 2  	// a6 - step_in<<3, because we load two inputs per loop
     slli 	a7, a7, 1  	// a7 - step_out<<2
 
@@ -71,7 +79,18 @@ dsps_mulc_s16_ae32:
     	// // s16i	a9, a3, 0   // store result to the putput        
         add.n   a3, a3, a7  // output+=step_out;
 loop_end_mulc_f32_ae32:
+.Lmulc_tail:
+    beqz    a11, .Lmulc_done
+    l16si   a8, a2, 0
+    mull    a8, a8, a5
+    sra     a8, a8
+    s16i    a8, a3, 0
+.Lmulc_done:
     movi.n	a2, 0 // return status ESP_OK
+    retw.n
+
+.Lmulc_err:
+    movi    a2, ESP_ERR_DSP_PARAM_OUTOFRANGE
     retw.n
     
 #endif // dsps_mulc_s16_ae32_enabled

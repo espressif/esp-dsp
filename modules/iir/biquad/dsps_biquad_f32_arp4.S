@@ -83,7 +83,7 @@ dsps_biquad_f32_arp4:
     fsw         ft0, 0(a4)  // ft0 - f7
     fsw         ft1, 4(a4)  // ft1 - f8
 
-    mv  a0, a6
+    li  a0, 0       // return status ESP_OK
     add sp,sp,16
     ret
 

@@ -70,21 +70,38 @@ static void report_separator(const char *fill)
 }
 #endif // USE_FULL_REPORT
 
+/* Two copies of a call are different instructions. The measured copy can
+ * miss the flash instruction cache even after a separate warmup call.
+ * Run the same call site twice and keep the second sample. The volatile
+ * bound stops the compiler from unrolling the loop back into two copies.
+ * Keep the first (warmup) iteration outside the critical section so targets
+ * that lazily migrate tasks for coprocessor access (e.g. ESP32-S31 PIE on
+ * core 1) can reschedule before entering the critical section. */
+#define REPORT_TIMED_CALL(func, ...) \
+    ({ \
+        uint32_t _rpt_cycles = 0; \
+        volatile int _rpt_n = 2; \
+        int _rpt_i; \
+        for (_rpt_i = 0; _rpt_i < _rpt_n; _rpt_i++) { \
+            unsigned _rpt_lvl = 0; \
+            if (_rpt_i > 0) { \
+                _rpt_lvl = dsp_ENTER_CRITICAL(); \
+            } \
+            uint32_t _rpt_start = dsp_get_cpu_cycle_count(); \
+            func(__VA_ARGS__); \
+            _rpt_cycles = dsp_get_cpu_cycle_count() - _rpt_start; \
+            if (_rpt_i > 0) { \
+                dsp_EXIT_CRITICAL(_rpt_lvl); \
+            } \
+        } \
+        _rpt_cycles; \
+    })
+
 #define REPORT_BENCHMARK(title, func1, func2, ...) \
     do { \
-        func1(__VA_ARGS__); /* warm up the cache */ \
-        unsigned intlevel = dsp_ENTER_CRITICAL(); \
-        uint32_t func1_start = dsp_get_cpu_cycle_count(); \
-        func1(__VA_ARGS__); \
-        uint32_t func1_end = dsp_get_cpu_cycle_count(); \
-        dsp_EXIT_CRITICAL(intlevel); \
-        func2(__VA_ARGS__); /* warm up the cache */ \
-        intlevel = dsp_ENTER_CRITICAL(); \
-        uint32_t func2_start = dsp_get_cpu_cycle_count(); \
-        func2(__VA_ARGS__); \
-        uint32_t func2_end = dsp_get_cpu_cycle_count(); \
-        dsp_EXIT_CRITICAL(intlevel); \
-        report_value_line(title, func1_end - func1_start, func2_end - func2_start); \
+        uint32_t func1_cycles = REPORT_TIMED_CALL(func1, __VA_ARGS__); \
+        uint32_t func2_cycles = REPORT_TIMED_CALL(func2, __VA_ARGS__); \
+        report_value_line(title, func1_cycles, func2_cycles); \
         report_separator(report_line_str); \
     } while(0);
 
@@ -140,19 +157,7 @@ static void report_separator(const char *fill)
 
 #define REPORT_BENCHMARK_CSV(title, func1, func2, ...) \
     do { \
-        func1(__VA_ARGS__); /* warm up the cache */ \
-        unsigned intlevel = dsp_ENTER_CRITICAL(); \
-        func1(__VA_ARGS__); \
-        uint32_t func1_start = dsp_get_cpu_cycle_count(); \
-        func1(__VA_ARGS__); \
-        uint32_t func1_end = dsp_get_cpu_cycle_count(); \
-        dsp_EXIT_CRITICAL(intlevel); \
-        func2(__VA_ARGS__); /* warm up the cache */ \
-        intlevel = dsp_ENTER_CRITICAL(); \
-        func2(__VA_ARGS__); \
-        uint32_t func2_start = dsp_get_cpu_cycle_count(); \
-        func2(__VA_ARGS__); \
-        uint32_t func2_end = dsp_get_cpu_cycle_count(); \
-        dsp_EXIT_CRITICAL(intlevel); \
-        printf("%s, %"PRIu32", %"PRIu32", %"PRIu32", %"PRIu32"\n", title, (func1_end - func1_start), (func2_end - func2_start), compiler_opt, chip_id); \
+        uint32_t func1_cycles = REPORT_TIMED_CALL(func1, __VA_ARGS__); \
+        uint32_t func2_cycles = REPORT_TIMED_CALL(func2, __VA_ARGS__); \
+        printf("%s, %"PRIu32", %"PRIu32", %"PRIu32", %"PRIu32"\n", title, func1_cycles, func2_cycles, compiler_opt, chip_id); \
     } while(0);

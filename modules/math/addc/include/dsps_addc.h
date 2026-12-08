@@ -45,6 +45,7 @@ extern "C"
  */
 esp_err_t dsps_addc_f32_ansi(const float *input, float *output, int len, float C, int step_in, int step_out);
 esp_err_t dsps_addc_f32_ae32(const float *input, float *output, int len, float C, int step_in, int step_out);
+esp_err_t dsps_addc_f32_arp4(const float *input, float *output, int len, float C, int step_in, int step_out);
 /**@}*/
 
 #ifdef __cplusplus
@@ -55,6 +56,8 @@ esp_err_t dsps_addc_f32_ae32(const float *input, float *output, int len, float C
 #if CONFIG_DSP_OPTIMIZED
 #if (dsps_addc_f32_ae32_enabled == 1)
 #define dsps_addc_f32 dsps_addc_f32_ae32
+#elif (dsps_addc_f32_arp4_enabled == 1)
+#define dsps_addc_f32 dsps_addc_f32_arp4
 #else
 #define dsps_addc_f32 dsps_addc_f32_ansi
 #endif

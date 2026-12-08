@@ -109,7 +109,7 @@ dsps_biquad_sf32_arp4:
     fsw         ft5, 8(a4)  // ft5 - f12
     fsw         ft6, 12(a4)  // ft6 - f13
 
-    mv  a0, a6
+    li  a0, 0           // return ESP_OK (a6 was never initialized)
     add sp,sp,16
     ret
 
