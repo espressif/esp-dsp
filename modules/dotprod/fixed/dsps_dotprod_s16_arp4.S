@@ -36,7 +36,7 @@ dsps_dotprod_s16_arp4:
 .dsps_dotprod_s16_arp4_body:
     add sp,sp,-16
 
-    // Enable analigned data access
+    // Enable unaligned data access
     esp.movx.r.cfg t6
     or t6, t6, 2
     esp.movx.w.cfg t6
@@ -55,20 +55,20 @@ dsps_dotprod_s16_arp4:
     esp.vld.128.ip  q0, t3, 16  //q0 - src1
     srli t5, a3, 3              // t5 = len>>3
 #     esp.lp.setup    0, t5, .main_loop
-#         esp.vld.128.ip  q1, t4, 16        // q1 - src1
-# .main_loop:       esp.vmulas.s16.xacc.ld.ip     q0, t3, 16, q0, q1 // q0 - src2
+#         esp.vld.128.ip  q1, t4, 16        // q1 - src2
+# .main_loop:       esp.vmulas.s16.xacc.ld.ip     q0, t3, 16, q0, q1 // q0 - src1
 
     .main_loop:        
-        esp.vld.128.ip  q1, t4, 16      // q1 - src1
-        esp.vmulas.s16.xacc.ld.ip     q0, t3, 16, q0, q1 // q0 - src2
+        esp.vld.128.ip  q1, t4, 16      // q1 - src2
+        esp.vmulas.s16.xacc.ld.ip     q0, t3, 16, q0, q1 // q0 - src1
         add  t5, t5, -1
     bgtz t5, .main_loop
 
-    esp.srs.s.xacc       t5, t6 // shift accx register by final_shift amount (a6), save the lower 32bits to a15
+    esp.srs.s.xacc       t5, t6 // shift accx register by final_shift amount (t6), save the lower 32bits to t5
     sh  t5, 0(a2)               // store result to output buffer 
 
     li  a0,0
     add sp,sp,16
     ret
 
-#endif // dsps_dotprod_s16_ae32_enabled
+#endif // dsps_dotprod_s16_arp4_enabled
