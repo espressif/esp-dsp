@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [Unreleased]
+### Fixed
+- Correct `dsps_biquad_gen_allpass180_f32` to generate a first-order 180 degree all-pass response instead of duplicating the second-order 360 degree response
+
 ## [1.8.4] 2026-12-08
 ### Fixed
 ### Added
