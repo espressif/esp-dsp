@@ -39,7 +39,7 @@ float dsps_sfdr_f32(const float *input, int32_t len, int8_t use_dc)
     dsps_bit_rev_fc32_ansi(temp_array, len);
 
     float min = std::numeric_limits<float>::max();
-    float max = std::numeric_limits<float>::min();
+    float max = std::numeric_limits<float>::lowest();
     int max_pos = 0;
     for (int i = 0 ; i < len / 2 ; i++) {
         temp_array[i] = 10 * log10f(temp_array[i * 2 + 0] * temp_array[i * 2 + 0] + temp_array[i * 2 + 1] * temp_array[i * 2 + 1]);
