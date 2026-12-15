@@ -36,8 +36,17 @@ TEST_CASE("dsps_sfdr_f32 functionality", "[dsps]")
     }
 
     float sfdr = dsps_sfdr_f32(data, N, 1);
-    TEST_ASSERT_EQUAL( (int)20 * log10(sfdr_exp), (int)sfdr);
     ESP_LOGI(TAG, "dsps_sfdr_f32 = %f dB", sfdr);
+
+    // Move the entire spectrum below 0 dB without changing the tone ratio.
+    for (int i = 0; i < N; i++) {
+        data[i] *= 0.25f;
+    }
+    float scaled_sfdr = dsps_sfdr_f32(data, N, 1);
     dsps_fft2r_deinit_fc32();
     free(data);
+
+    float expected = 20.0f * log10f(sfdr_exp);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, expected, sfdr);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, expected, scaled_sfdr);
 }
